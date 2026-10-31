@@ -6,6 +6,7 @@
 .calculator-mode select{padding:6px}
 .calculator-content .calculator-result{min-height:2.5rem;padding:8px 0;font-size:1.5rem}
 .calculator-result.error{color:#a02d25;font:inherit}
+.calculator-result-status{margin:0;color:#46515f;font-size:.85rem}
 .calculator-keys{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .calculator-keys button,.calculator-actions button{min-width:0;min-height:44px;font-size:1rem}
 .calculator-actions{display:flex;gap:8px}.calculator-actions button{flex:1}
