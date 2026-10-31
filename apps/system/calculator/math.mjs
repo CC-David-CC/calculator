@@ -8,8 +8,8 @@ export function calculate(expression,{degrees=false,ans=0}={}){
   const token=number?.[0]||name?.[0]||(/^[()+\-*/%^]/.test(rest)?rest[0]:null);
   if(!token)throw Error('Use numbers, operators, and the listed functions.');tokens.push(token);position+=token.length;if(tokens.length>128)throw Error('Expression is too long.');
  }
- let i=0;const radians=x=>degrees?x*Math.PI/180:x;
- const functions={sin:x=>Math.sin(radians(x)),cos:x=>Math.cos(radians(x)),tan:x=>Math.tan(radians(x)),sqrt:Math.sqrt,ln:Math.log,log:Math.log10,abs:Math.abs,exp:Math.exp};
+ let i=0;const radians=x=>degrees?x*Math.PI/180:x,angle=x=>degrees?x*180/Math.PI:x;
+ const functions={sin:x=>Math.sin(radians(x)),cos:x=>Math.cos(radians(x)),tan:x=>Math.tan(radians(x)),asin:x=>angle(Math.asin(x)),acos:x=>angle(Math.acos(x)),atan:x=>angle(Math.atan(x)),sqrt:Math.sqrt,ln:Math.log,log:Math.log10,abs:Math.abs,exp:Math.exp};
  function primary(){
   const token=tokens[i++];if(token==='('){const value=sum();if(tokens[i++]!==')')throw Error('Missing closing parenthesis.');return value;}
   if(!token)throw Error('Enter a complete expression.');
