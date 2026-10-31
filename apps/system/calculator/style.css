@@ -11,3 +11,5 @@
 .calculator-keys button,.calculator-actions button{min-width:0;min-height:44px;font-size:1rem}
 .calculator-actions{display:flex;gap:8px}.calculator-actions button{flex:1}
 .calculator-message{margin-top:12px}
+
+.calculator-save-controls{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.calculator-save-controls input{flex:1;min-width:160px;padding:8px}.calculator-save-controls button{min-height:44px}.calculator-save-message{margin:4px 0;color:#46515f}.calculator-content summary{min-height:36px;cursor:pointer}
