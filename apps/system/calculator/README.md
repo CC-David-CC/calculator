@@ -15,3 +15,7 @@ reports the conflict.
 The app exposes a pending-save flag to the desktop, so the window
 close guard can ask before interrupting a calculation-note save. A write
 already dispatched to storage may still finish after the window closes.
+
+Only one folder chooser can be active at a time. Open and Save wait until it
+is closed; if the path is edited while it is open, the edited path is kept and
+the folder must be chosen again. Closing the window discards a late choice.
