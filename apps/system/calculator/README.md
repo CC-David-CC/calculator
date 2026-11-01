@@ -19,3 +19,9 @@ already dispatched to storage may still finish after the window closes.
 Only one folder chooser can be active at a time. Open and Save wait until it
 is closed; if the path is edited while it is open, the edited path is kept and
 the folder must be chosen again. Closing the window discards a late choice.
+
+Mouse clicks on keypad keys return focus to the expression field, so a user can
+continue typing on a hardware keyboard at the current cursor position. Touch
+keypad taps do not force field focus or summon the on-screen keyboard. Keyboard
+navigation to keypad buttons still retains button focus. Desktop and
+emulated-phone checks passed; physical touch remains unverified.
