@@ -9,7 +9,10 @@ export function calculate(expression,{degrees=false,ans=0}={}){
   if(!token)throw Error('Use numbers, operators, and the listed functions.');tokens.push(token);position+=token.length;if(tokens.length>128)throw Error('Expression is too long.');
  }
  let i=0;const finite=x=>{if(!Number.isFinite(x))throw Error('Result is not a finite real number.');return x;},radians=x=>degrees?x/180*Math.PI:x,angle=x=>degrees?x*180/Math.PI:x;
- const functions={sin:x=>Math.sin(radians(x)),cos:x=>Math.cos(radians(x)),tan:x=>Math.tan(radians(x)),asin:x=>angle(Math.asin(x)),acos:x=>angle(Math.acos(x)),atan:x=>angle(Math.atan(x)),sqrt:Math.sqrt,ln:Math.log,log:Math.log10,abs:Math.abs,exp:Math.exp};
+ // JavaScript returns a large finite approximation at a tangent pole. Detect
+ // exactly represented odd quarter turns without rounding nearby inputs to one.
+ const tangent=x=>{const pole=degrees?Math.abs(x%180)===90:Number.isSafeInteger(x/Math.PI-0.5);if(pole)throw Error('Tangent is undefined at this angle.');return Math.tan(radians(x));};
+ const functions={sin:x=>Math.sin(radians(x)),cos:x=>Math.cos(radians(x)),tan:tangent,asin:x=>angle(Math.asin(x)),acos:x=>angle(Math.acos(x)),atan:x=>angle(Math.atan(x)),sqrt:Math.sqrt,ln:Math.log,log:Math.log10,abs:Math.abs,exp:Math.exp};
  function primary(){
   const token=tokens[i++];if(token==='('){const value=sum();if(tokens[i++]!==')')throw Error('Missing closing parenthesis.');return value;}
   if(!token)throw Error('Enter a complete expression.');

@@ -4,6 +4,10 @@ Enter an expression using the keyboard or the on-screen keypad. Calculate evalua
 
 The status below the display identifies a previous result when the expression or angle unit has changed; press Calculate to evaluate the current expression. Calculations are per window. Open **Save calculation** to save the current expression, angle unit and result as a text note in My files; open that note in Text. Calculate again after changing the expression or angle unit before saving. Saving captures the calculation and destination, asks before replacement and reports conflicts. It does not create an editable calculator session. The parser is bounded and does not execute JavaScript or access files/network. It rejects nonfinite or non-real intermediate values as well as invalid final results, so an operation cannot hide a division by zero or overflow. A failed calculation leaves Ans unchanged. The keypad supports touch; physical-device usability still requires testing. Build via `active-system/scripts/build-public-apps.py`.
 
+Tangent rejects exactly represented odd quarter turns, such as `tan(90)` in
+degrees or `tan(pi/2)` in radians, where it is undefined. Nearby valid angles
+are allowed but their results can be very large and sensitive to rounding.
+
 Replacing a saved note uses a desktop confirmation. If another change reaches
 the file while confirmation is open, the newer file is retained and the save
 reports the conflict.
