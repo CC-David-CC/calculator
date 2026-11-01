@@ -11,3 +11,7 @@ are allowed but their results can be very large and sensitive to rounding.
 Replacing a saved note uses a desktop confirmation. If another change reaches
 the file while confirmation is open, the newer file is retained and the save
 reports the conflict.
+
+The local candidate exposes a pending-save flag to the desktop, so the window
+close guard can ask before interrupting a calculation-note save. A write
+already dispatched to storage may still finish after the window closes.
