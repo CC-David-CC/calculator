@@ -12,9 +12,7 @@ Replacing a saved note uses a desktop confirmation. If another change reaches
 the file while confirmation is open, the newer file is retained and the save
 reports the conflict.
 
-The app exposes a pending-save flag to the desktop, so the window
-close guard can ask before interrupting a calculation-note save. A write
-already dispatched to storage may still finish after the window closes.
+The app exposes a pending file-operation flag to the desktop. While a calculation note is being opened or saved, the desktop keeps the Calculator window open and asks the user to wait before closing or switching accounts. Once the operation finishes or fails, closing is available again. A browser or process termination can still interrupt the interface while a dispatched write is in progress; this guard cannot cancel or undo that write. If an operation never resolves, the window remains open until the connection recovers or the page is closed.
 
 Only one folder chooser can be active at a time. Open and Save wait until it
 is closed; if the path is edited while it is open, the edited path is kept and
