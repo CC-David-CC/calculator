@@ -1,0 +1,1 @@
+{"name":"@webos/calculator","version":"0.1.0","private":true,"type":"module","exports":{".":"./webos/index.mjs","./math":"./apps/system/calculator/math.mjs"},"scripts":{"test":"node --test tests/*.test.mjs"}}
