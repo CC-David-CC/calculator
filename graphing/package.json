@@ -1,0 +1,17 @@
+{
+  "name": "webos-graphing-calculator",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A browser-local scientific and graphing calculator for WebOS.",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "serve": "python3 -m http.server 8787"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "mathjs": "15.2.0",
+    "plotly.js-basic-dist-min": "4.3.0"
+  }
+}
