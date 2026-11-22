@@ -9,7 +9,7 @@ const deferred = () => {
   return { promise, resolve };
 };
 
-function fixture() {
+function fixture({workspace=false}={}) {
   let revision = 0;
   let state = { format: 'calculator', version: 1, expression: '2 + 2' };
   let current = true;
@@ -63,6 +63,13 @@ function fixture() {
       pickFolder: async () => '/work',
     },
   };
+  if (workspace) {
+    context.owner = 'guest';
+    context.storage = 'temporary';
+    context.files.temporary = true;
+    host.storage.workspaceMirrorContext = async () => context;
+    host.storage.mirrorFileContext = () => assert.fail('Guest must use workspace storage');
+  }
   const validate = (data) => {
     if (data?.format !== 'calculator' || data?.version !== 1) throw new Error('Unsupported session.');
     return data;
@@ -228,4 +235,21 @@ test('only one file operation can be outstanding per calculator', async () => {
   picker.resolve('/different');
   assert.equal(await choosing, '/different/session.calc.json');
   assert.equal(f.finished, 1);
+});
+
+test('guest Files launch checks the selected snapshot and workspace before replacing a graph', async () => {
+  const f = fixture({workspace:true});
+  const path = '/chosen.calc.json';
+  const sha256 = 'c'.repeat(64);
+  const launch = {path,owner:'guest',storage:'temporary',sha256};
+  const project = {format:'calculator',version:1,expression:'6 * 7'};
+  f.context.files.readBounded = async () => ({data:encode(JSON.stringify(project)),status:'synced',sha256});
+  f.host.ui.confirm = () => assert.fail('Files already selected a revision');
+  f.host.storage.pickFile = () => assert.fail('Do not ask for a second selection');
+  await assert.rejects(f.files.open({...launch,owner:'other'}), /different workspace/);
+  await assert.rejects(f.files.open({...launch,sha256:'a'.repeat(64)}), /selected file changed/);
+  assert.equal(f.applied.length,0);
+  await f.files.open(launch);
+  assert.deepEqual(f.applied[0].session,project);
+  assert.equal(f.documents.at(-1),'temporary:'+path);
 });

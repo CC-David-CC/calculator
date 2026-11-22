@@ -29,8 +29,9 @@ export function mount(host = {}, workerURL) {
   const w = host.w ??= {};
   let state = createState(w);
   w.graphingCalculator = state;
-  const owner = host.storage?.signedInSubject?.();
-  if (host.storage?.signedInSubject) w.ownerSub = owner;
+  const getOwner = host.storage?.workspaceOwner ?? host.storage?.signedInSubject;
+  const owner = getOwner?.();
+  if (getOwner) w.ownerSub = owner;
   const controller = new AbortController();
   const signal = controller.signal;
   let graphListeners = new AbortController();
@@ -86,7 +87,7 @@ export function mount(host = {}, workerURL) {
 
   function alive() {
     return !disposed && !host.signal?.aborted
-      && (!host.storage?.signedInSubject || owner === host.storage.signedInSubject());
+      && (!getOwner || owner === getOwner());
   }
 
   function isCancelled(error) {
@@ -1210,10 +1211,10 @@ export function mount(host = {}, workerURL) {
     apply: applySession,
     report,
   });
-  const filePath = input('Calculator session file path', '/Calculator.calc.json', 'gc-input');
+  const filePath = input('Calculator session file path', w.launchContext?.path ?? '/Calculator.calc.json', 'gc-input');
   filesMenu.panel.append(el('h2', 'gc-menu-title', files.available ? 'My files' : 'Session files'));
   filesMenu.panel.append(el('p', 'gc-menu-note', files.available
-    ? 'Save expressions, graphs, sliders and history in your account.'
+    ? 'Save expressions, graphs, sliders and history in My files.'
     : 'Download a session to keep your work, then import it to continue.'));
   filesMenu.panel.append(labelled(files.available ? 'File path' : 'Download filename', filePath));
   const fileActions = el('div', 'gc-file-actions');
@@ -1407,5 +1408,9 @@ export function mount(host = {}, workerURL) {
   showInspector(inspectorTab);
   plot.setViewport(state.viewport);
   scheduleSample(0);
-  return { element: body, dispose };
+  // Desktop attaches the returned element synchronously before this selection opens.
+  const ready = w.launchContext
+    ? Promise.resolve().then(() => files.open(w.launchContext))
+    : Promise.resolve();
+  return { element: body, ready, dispose };
 }

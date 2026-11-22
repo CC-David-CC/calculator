@@ -59,10 +59,11 @@ export function createFiles({
 }) {
   const operations = host?.documentOperations;
   const storage = host?.storage;
+  const workspaceContext = storage?.workspaceMirrorContext ?? storage?.mirrorFileContext;
   const available = Boolean(
     typeof operations?.begin === 'function' &&
     typeof operations?.bindControl === 'function' &&
-    typeof storage?.mirrorFileContext === 'function' &&
+    typeof workspaceContext === 'function' &&
     typeof storage?.pickFile === 'function' &&
     typeof storage?.pickFolder === 'function' &&
     typeof host?.ui?.confirm === 'function',
@@ -126,11 +127,11 @@ export function createFiles({
       checkSize(content);
       if (typeof path !== 'string' || !path.trim()) throw new Error('Enter a file path.');
       const target = path;
-      const context = await storage.mirrorFileContext();
+      const context = await workspaceContext();
       if (!current() || !context.valid()) return null;
       const destination = context.path(target);
       if (!/\.json$/i.test(destination)) throw new Error('Use a .calc.json or .json file name.');
-      if (!operation.claimDocument('mirror:' + destination)) {
+      if (!operation.claimDocument((context.storage ?? 'mirror') + ':' + destination)) {
         throw new Error('This file is busy in another window.');
       }
 
@@ -167,13 +168,15 @@ export function createFiles({
       }
       const saved = await context.files.write(destination, content, version);
       if (!current() || !context.valid() || !operation.current()) return null;
-      if (!operation.setDocument('mirror:' + destination)) {
+      if (!operation.setDocument((context.storage ?? 'mirror') + ':' + destination)) {
         throw new Error('The file operation was cancelled.');
       }
       if (saved.status === 'conflict') {
         report('Saved on this device, but the server has a conflicting copy. Resolve it in Files: ' + destination, 'warning');
       } else if (getRevision() !== revision) {
         report('Saved the earlier session to ' + destination + '; the current session has changed.', 'info');
+      } else if (context.files.temporary) {
+        report('Saved to temporary Files: ' + destination, 'success');
       } else {
         report('Saved on this device; syncing with server: ' + destination, 'success');
       }
@@ -186,27 +189,30 @@ export function createFiles({
     }
   }
 
-  async function open() {
+  async function open(selectedFile = null) {
     const operation = begin('load');
     if (!operation) return null;
     const revision = getRevision();
     try {
-      const replace = await host.ui.confirm('Replace the current calculator session with a saved file?', {
-        title: 'Open calculator session',
-        confirmLabel: 'Choose file',
-        cancelLabel: 'Keep session',
-        signal: host.signal,
-      });
-      if (!replace || !current()) return null;
-      checkRevision(revision, 'confirming');
-      const selected = await storage.pickFile({ extensions: ['.json', '.txt'], signal: host.signal });
+      let selected = selectedFile?.path;
+      if (!selected) {
+        const replace = await host.ui.confirm('Replace the current calculator session with a saved file?', {
+          title: 'Open calculator session', confirmLabel: 'Choose file', cancelLabel: 'Keep session', signal: host.signal,
+        });
+        if (!replace || !current()) return null;
+        checkRevision(revision, 'confirming');
+        selected = await storage.pickFile({ extensions: ['.json', '.txt'], signal: host.signal });
+      }
       if (!selected || !current()) return null;
       checkRevision(revision, 'choosing a file');
-      const context = await storage.mirrorFileContext();
+      const context = await workspaceContext();
       if (!current() || !context.valid()) return null;
       checkRevision(revision, 'opening');
       const source = context.path(selected);
-      if (!operation.claimDocument('mirror:' + source)) {
+      if (selectedFile && (selectedFile.owner !== context.owner || selectedFile.storage !== (context.storage ?? 'mirror'))) {
+        throw new Error('The selected file belongs to a different workspace.');
+      }
+      if (!operation.claimDocument((context.storage ?? 'mirror') + ':' + source)) {
         throw new Error('This file is busy in another window.');
       }
       if (typeof context.files.readBounded !== 'function') {
@@ -224,11 +230,12 @@ export function createFiles({
       if (!current() || !context.valid()) return null;
       checkRevision(revision, 'opening');
       if (file.status === 'conflict') throw new Error('Resolve the file conflict in Files first.');
+      if (selectedFile && file.sha256 !== selectedFile.sha256) throw new Error('The selected file changed. Refresh Files and open it again.');
       const text = new TextDecoder('utf-8', { fatal: true }).decode(file.data);
       const loaded = readSessionFile(text, validate);
       if (!current() || !context.valid()) return null;
       checkRevision(revision, 'opening');
-      if (!operation.current() || !operation.setDocument('mirror:' + source)) {
+      if (!operation.current() || !operation.setDocument((context.storage ?? 'mirror') + ':' + source)) {
         throw new Error('The file operation was cancelled.');
       }
       apply(loaded.session, { source, legacy: loaded.legacy });
@@ -242,6 +249,7 @@ export function createFiles({
       return { path: source, ...loaded };
     } catch (error) {
       if (current()) report('Could not open calculator session: ' + error.message, 'error');
+      if (selectedFile) throw error;
       return null;
     } finally {
       finish(operation);
@@ -255,7 +263,7 @@ export function createFiles({
       const originalPath = typeof path === 'string' && path ? path : '/Calculator.calc.json';
       const folder = await storage.pickFolder({ signal: host.signal });
       if (folder === null || !current()) return null;
-      const context = await storage.mirrorFileContext();
+      const context = await workspaceContext();
       if (!current() || !context.valid() || !operation.current()) return null;
       const name = context.name(originalPath.split('/').pop());
       // The UI applies this only if its path field still equals originalPath.
