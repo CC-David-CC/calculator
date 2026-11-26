@@ -1214,7 +1214,7 @@ export function mount(host = {}, workerURL) {
   const filePath = input('Calculator session file path', w.launchContext?.path ?? '/Calculator.calc.json', 'gc-input');
   filesMenu.panel.append(el('h2', 'gc-menu-title', files.available ? 'My files' : 'Session files'));
   filesMenu.panel.append(el('p', 'gc-menu-note', files.available
-    ? 'Save expressions, graphs, sliders and history in My files.'
+    ? 'Save expressions, graphs, sliders and history in My files. A name without an extension gets .calc.json.'
     : 'Download a session to keep your work, then import it to continue.'));
   filesMenu.panel.append(labelled(files.available ? 'File path' : 'Download filename', filePath));
   const fileActions = el('div', 'gc-file-actions');
@@ -1227,7 +1227,11 @@ export function mount(host = {}, workerURL) {
       if (filePath.value !== before) { report('The file path changed. Choose the folder again.'); return; }
       filePath.value = next;
     });
-    const save = button('Save session', 'gc-button gc-primary', () => files.save(filePath.value));
+    const save = button('Save session', 'gc-button gc-primary', async () => {
+      const before = filePath.value;
+      const saved = await files.save(before);
+      if (saved && alive() && filePath.value === before) filePath.value = saved.path;
+    });
     fileActions.append(open, folder, save);
     for (const control of [open, folder, save]) files.bind(control);
   }

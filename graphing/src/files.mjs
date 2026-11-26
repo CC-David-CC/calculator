@@ -126,10 +126,11 @@ export function createFiles({
       const content = serialized + '\n';
       checkSize(content);
       if (typeof path !== 'string' || !path.trim()) throw new Error('Enter a file path.');
-      const target = path;
       const context = await workspaceContext();
       if (!current() || !context.valid()) return null;
-      const destination = context.path(target);
+      const target = path.startsWith('/') ? path : '/' + path;
+      const filename = target.split('/').at(-1);
+      const destination = context.path(filename && !filename.includes('.') ? target + '.calc.json' : target);
       if (!/\.json$/i.test(destination)) throw new Error('Use a .calc.json or .json file name.');
       if (!operation.claimDocument((context.storage ?? 'mirror') + ':' + destination)) {
         throw new Error('This file is busy in another window.');
