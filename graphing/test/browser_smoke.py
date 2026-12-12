@@ -64,6 +64,12 @@ def standalone(browser, directory):
     for key in ["7", "8", "="]:
         page.get_by_role("button", name=key, exact=True).click()
     expect(page.locator(".gc-result")).to_have_text("78")
+    field.fill("sin(")
+    field.press("Enter")
+    expect(page.locator(".gc-result-error .gc-result")).to_have_text("—")
+    expect(page.locator(".gc-result-status")).not_to_be_empty()
+    calculate(page, "Ans+1", "79")
+    expect(page.locator(".gc-result-error")).to_have_count(0)
     calculate(page, "det([1,2;3,4])", "-2")
     page.get_by_role("button", name="DEG", exact=True).click()
     calculate(page, "sin(30)", "0.5")
@@ -115,6 +121,12 @@ def standalone(browser, directory):
     x, y = surface["x"] + surface["width"] / 2, surface["y"] + surface["height"] / 2
     page.mouse.move(x, y)
     page.mouse.down()
+    # Let a real resize and any background samples land during an active pan.
+    page.mouse.move(x + 8, y, steps=2)
+    page.evaluate("""async () => {
+        window.dispatchEvent(new Event('resize'));
+        await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    }""")
     page.mouse.move(x + 65, y, steps=7)
     page.mouse.up()
     page.wait_for_function("document.querySelector('.gc-plot').layout.xaxis.range[0] < -7.5")

@@ -445,8 +445,10 @@ export function mount(host = {}, workerURL) {
     state.expression = expressionInput.value;
     plotButton.disabled = !state.expression.trim();
     calculationCurrent = false;
+    if (resultBox.classList.contains('gc-result-error')) resultBadge.textContent = '';
     resultBox.classList.remove('gc-result-error');
-    resultStatus.textContent = state.expression ? 'Previous display. Calculate to update.' : 'Enter an expression.';
+    resultStatus.textContent = !state.expression ? 'Enter an expression.'
+      : resultOutput.textContent === '—' ? 'Calculate to update.' : 'Previous display. Calculate to update.';
     authored({ graphs: false });
   }
 
@@ -621,6 +623,9 @@ export function mount(host = {}, workerURL) {
       return { expression, unit: unit === 'deg' ? 'degrees' : 'radians', result: copy(result.value), ansUsed };
     } catch (error) {
       if (alive() && id === calculationId && before === revision && !isCancelled(error)) {
+        // Keep Ans for the next calculation, but never present it as this result.
+        resultOutput.textContent = '—';
+        resultBadge.textContent = 'No result';
         resultBox.classList.add('gc-result-error');
         resultStatus.textContent = error.message;
         calculationCurrent = false;
@@ -1416,5 +1421,10 @@ export function mount(host = {}, workerURL) {
   const ready = w.launchContext
     ? Promise.resolve().then(() => files.open(w.launchContext))
     : Promise.resolve();
-  return { element: body, ready, dispose };
+  function focus() {
+    if (alive() && body.isConnected && !w.launchContext && sideTab === 'calculate') {
+      expressionInput.focus({ preventScroll: true });
+    }
+  }
+  return { element: body, ready, focus, dispose };
 }

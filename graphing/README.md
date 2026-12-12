@@ -78,3 +78,7 @@ The optional browser regression script uses Python Playwright and Chromium. Inst
 The browser regression covers the graph, keypad, interval tools, slider, pan, zoom, PNG export, session round trip and a touch-emulated narrow window. Live WebOS account synchronization and physical touchscreen hardware require the actual host and device.
 
 Math.js 15.2.0, Plotly.js basic 4.3.0 and their dependencies are bundled. The lockfile pins the build inputs. Attribution is included in `THIRD_PARTY_NOTICES.txt`, `licenses/` and the generated legal notices.
+
+## WebOS compatibility
+
+See [tests on Intel graphics and software rendering, session files and the calculate command](../docs/webos-qa/WORKFLOWS.md).

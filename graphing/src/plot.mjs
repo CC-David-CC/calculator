@@ -169,15 +169,37 @@ export function createPlot(container, { onRange, onTrace, onError } = {}) {
     } catch (error) { report(error); }
   }
 
+  // A sample or resize can finish between pointerdown and mouseup. Plotly.react
+  // replaces the drag surface and discards the gesture. Coalesce draws until
+  // Plotly has applied the user's range at the end of the gesture.
+  const pointers = new Set();
+  let releaseFrame = 0;
+  function holdDraw(event) {
+    if (initialized) pointers.add(event.pointerId);
+  }
+  function releaseDraw(event) {
+    if (event.type === 'blur') pointers.clear();
+    else if (!pointers.delete(event.pointerId)) return;
+    if (pointers.size || releaseFrame || disposed) return;
+    releaseFrame = window.requestAnimationFrame(() => {
+      releaseFrame = 0;
+      scheduleDraw();
+    });
+  }
+  container.addEventListener('pointerdown', holdDraw, true);
+  for (const event of ['pointerup', 'pointercancel', 'blur']) {
+    window.addEventListener(event, releaseDraw, event !== 'blur');
+  }
+
   function scheduleDraw() {
-    if (disposed || scheduled || requestedVersion <= drawnVersion || !size()) return;
+    if (disposed || pointers.size || releaseFrame || scheduled || requestedVersion <= drawnVersion || !size()) return;
     scheduled = true;
     enqueue(async () => {
       let version = requestedVersion;
       try {
         if (disposed) return;
         plotly ??= await loadPlotly();
-        if (disposed) return;
+        if (disposed || pointers.size || releaseFrame) return;
         const bounds = size();
         if (!bounds) return;
         // Pick the newest request after library loading; previous requests are
@@ -281,6 +303,12 @@ export function createPlot(container, { onRange, onTrace, onError } = {}) {
     disposed = true;
     curves = [];
     if (frame) window.cancelAnimationFrame(frame);
+    if (releaseFrame) window.cancelAnimationFrame(releaseFrame);
+    pointers.clear();
+    container.removeEventListener('pointerdown', holdDraw, true);
+    for (const event of ['pointerup', 'pointercancel', 'blur']) {
+      window.removeEventListener(event, releaseDraw, event !== 'blur');
+    }
     resizeObserver?.disconnect();
     attachmentObserver?.disconnect();
     window.removeEventListener('resize', resize);
