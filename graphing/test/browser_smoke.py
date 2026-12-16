@@ -271,6 +271,15 @@ def webos(browser):
         expect(page.locator(".gc-plot .scatterlayer .trace")).to_have_count(4)
         first, second = page.locator(".gc-app").first, page.locator(".gc-app").last
         assert page.evaluate("windows[0].commands.get('calculate')({expression:'6*7'}).then(r=>r.result)") == 42
+        original = page.evaluate('windows[0].host.w.graphingCalculator.graphs')
+        assert page.evaluate("windows[0].commands.get('plot')({expression:'sin(x)'})") == {
+            "status": "plotted", "expression": "sin(x)"}
+        expect(first.locator(".gc-plot .scatterlayer .trace")).to_have_count(3)
+        expect(first.locator(".gc-plot .scatterlayer .trace").last.locator("path.js-line")).to_be_visible()
+        assert page.evaluate("windows[0].commands.get('plot')({expression:'bad('}).then(()=>false,()=>true)")
+        assert page.evaluate("windows[0].commands.get('plot')({expression:'sin(x)'}).then(r=>r.status)") == "plotted"
+        current = page.evaluate('windows[0].host.w.graphingCalculator.graphs')
+        assert len(current) == 3 and current[:2] == original and current[-1]["expression"] == "sin(x)"
         expect(second.locator(".gc-result")).to_have_text("0")
         first.get_by_label("Files", exact=True).click()
         first.get_by_role("button", name="Save session").click()

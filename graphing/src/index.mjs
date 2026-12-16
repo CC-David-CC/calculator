@@ -491,6 +491,10 @@ export function mount(host = {}, workerURL) {
       }
       graph.expression = expression;
     }
+    displayCurve(graph);
+  }
+
+  function displayCurve(graph) {
     graph.enabled = true;
     selectedTrace = graph.id;
     authored();
@@ -502,7 +506,7 @@ export function mount(host = {}, workerURL) {
     if (body.clientWidth <= 660) {
       workspace.scrollTop += graphPanel.getBoundingClientRect().top - workspace.getBoundingClientRect().top;
     }
-    report('Plotting y = ' + expression);
+    report('Plotting y = ' + graph.expression);
   }
 
   function useExpression(expression, run = false) {
@@ -1379,8 +1383,41 @@ export function mount(host = {}, workerURL) {
       if (!result) throw new Error('The calculator changed before this calculation completed.');
       return result;
     });
+    const unregisterPlot = host.commands.register({
+      id: 'plot',
+      description: 'Plot y = f(x) in Calculator, preserving existing curves. Requires confirmation.',
+      parameters: { type: 'object', required: ['expression'], additionalProperties: false,
+        properties: { expression: { type: 'string', maxLength: 1024 } } },
+    }, async args => {
+      if (!args || typeof args.expression !== 'string' || args.expression.length > 1024 ||
+          Object.keys(args).some(key => key !== 'expression')) throw Error('Provide one expression.');
+      const expression = args.expression.trim().replace(/^y\s*=(?!=)\s*/i, '').trim();
+      if (!expression || /^[a-z]\w*\s*=(?!=)/i.test(expression)) throw Error('Provide a function of x.');
+      if (!alive() || !plotElement.clientWidth) throw Error('Show Calculator before plotting.');
+      const existing = state.graphs.find(g => g.enabled && g.kind === 'cartesian' && g.expression.trim() === expression);
+      if (!existing && state.graphs.length >= 8) throw Error('No space for a new curve.');
+      const graph = existing ?? { ...makeGraph(state.graphs.length), expression };
+      const before = revision;
+      const { curves } = await request('sample', { graphs: [copy(graph)], viewport: { ...state.viewport },
+        ...payload(), width: Math.max(300, plotElement.clientWidth) }, { key: 'plot-command', timeout: 7000 });
+      if (!alive() || before !== revision || !plotElement.clientWidth) throw Error('Calculator changed.');
+      const { yMin, yMax } = state.viewport;
+      if (!curves[0]?.y.some(y => Number.isFinite(y) && y >= yMin && y <= yMax)) {
+        throw Error('No visible curve in the current viewport.');
+      }
+      // Never replace a draft, an existing series or the calculation input.
+      if (!existing) state.graphs.push(graph);
+      displayCurve(graph);
+      clearTimeout(graphTimer);
+      if (!await refreshGraph() || !plotElement.clientWidth ||
+          !plotElement.data?.some(trace => trace.uid === graph.id && trace.visible !== 'legendonly')) {
+        throw Error('Could not verify the plotted curve.');
+      }
+      report('Plotted y = ' + expression);
+      return { status: 'plotted', expression };
+    });
     let registered = true;
-    const unregisterOnce = () => { if (registered) { registered = false; unregister(); } };
+    const unregisterOnce = () => { if (registered) { registered = false; unregister(); unregisterPlot(); } };
     cleanups.push(unregisterOnce);
     host.onDispose?.(unregisterOnce);
   }
