@@ -494,7 +494,7 @@ export function mount(host = {}, workerURL) {
     displayCurve(graph);
   }
 
-  function displayCurve(graph) {
+  function displayCurve(graph, focus = true) {
     graph.enabled = true;
     selectedTrace = graph.id;
     authored();
@@ -502,7 +502,7 @@ export function mount(host = {}, workerURL) {
     analysisCurve.value = graph.id;
     syncAnalysisChoices();
     showSide('graphs');
-    graphViews.get(graph.id)?.expression.focus({ preventScroll: true });
+    if (focus) graphViews.get(graph.id)?.expression.focus({ preventScroll: true });
     if (body.clientWidth <= 660) {
       workspace.scrollTop += graphPanel.getBoundingClientRect().top - workspace.getBoundingClientRect().top;
     }
@@ -1407,7 +1407,7 @@ export function mount(host = {}, workerURL) {
       }
       // Never replace a draft, an existing series or the calculation input.
       if (!existing) state.graphs.push(graph);
-      displayCurve(graph);
+      displayCurve(graph, false);
       clearTimeout(graphTimer);
       if (!await refreshGraph() || !plotElement.clientWidth ||
           !plotElement.data?.some(trace => trace.uid === graph.id && trace.visible !== 'legendonly')) {
